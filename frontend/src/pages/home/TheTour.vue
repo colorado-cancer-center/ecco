@@ -19,7 +19,7 @@ import {
 } from "v-onboarding";
 
 type Slots = {
-  trigger: [{ start: (reset?: boolean) => void }];
+  trigger: { start: (reset?: boolean) => void; dismiss: () => void };
 };
 
 defineSlots<Slots>();
@@ -106,7 +106,7 @@ const steps: StepEntity[] = [
     content: {
       title: "Statistic",
       description:
-        'Select the main data to be colored on the map. Search for terms of interest or browse by category. Some statistics have extra sub-filters ("facets") you can select, like female vs. male.',
+        'Select the main data to be colored on the map. Search for terms of interest or browse by category. Some statistics have extra sub-filters ("facets") you can select, like female vs. male. Click the download icon next to a statistic to download its raw data.',
     },
   },
   {
@@ -209,43 +209,49 @@ useEventListener("keyup", (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <VOnboardingWrapper
-    ref="tourElement"
-    :steps="steps"
-    class="[--v-onboarding-step-z:100]"
-    :options="{
-      popper: {
-        placement: 'top',
-        modifiers: [
-          { name: 'offset', options: { offset: [16, 16], padding: 8 } },
-          { name: 'flip', options: { padding: 16 } },
-        ],
-      },
-      overlay: { padding: 8, borderRadius: 8 },
-    }"
-  >
-    <template #default="{ step, next, previous, isFirst, isLast }">
-      <VOnboardingStep>
-        <div
-          class="text-lg tracking-wide text-dark-gold uppercase"
-          v-html="step.content.title"
-        />
-        <div class="contents" role="alert" v-html="step.content.description" />
-        <div class="flex flex-row-reverse gap-4">
-          <AppButton
-            design="accent"
-            @click="isLast ? stop(true, true) : next()"
-          >
-            {{ isLast ? "Finish" : "Next" }}
-          </AppButton>
-          <AppButton v-if="!isFirst" @click="previous">Back</AppButton>
-          <div class="grow" />
-          <AppButton @click="dismiss">Dismiss</AppButton>
-        </div>
-      </VOnboardingStep>
-    </template>
-  </VOnboardingWrapper>
-  <slot v-bind="{ start }" name="trigger" />
+  <Teleport to="body">
+    <VOnboardingWrapper
+      ref="tourElement"
+      :steps="steps"
+      class="[--v-onboarding-step-z:100]"
+      :options="{
+        popper: {
+          placement: 'top',
+          modifiers: [
+            { name: 'offset', options: { offset: [16, 16], padding: 8 } },
+            { name: 'flip', options: { padding: 16 } },
+          ],
+        },
+        overlay: { padding: 8, borderRadius: 8 },
+      }"
+    >
+      <template #default="{ step, next, previous, isFirst, isLast }">
+        <VOnboardingStep>
+          <div
+            class="text-lg tracking-wide text-dark-gold uppercase"
+            v-html="step.content.title"
+          />
+          <div
+            class="contents"
+            role="alert"
+            v-html="step.content.description"
+          />
+          <div class="flex flex-row-reverse gap-4">
+            <AppButton
+              design="accent"
+              @click="isLast ? stop(true, true) : next()"
+            >
+              {{ isLast ? "Finish" : "Next" }}
+            </AppButton>
+            <AppButton v-if="!isFirst" @click="previous">Back</AppButton>
+            <div class="grow" />
+            <AppButton @click="dismiss">Dismiss</AppButton>
+          </div>
+        </VOnboardingStep>
+      </template>
+    </VOnboardingWrapper>
+  </Teleport>
+  <slot v-bind="{ start, dismiss }" name="trigger" />
 </template>
 
 <style>
