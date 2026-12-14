@@ -1,4 +1,5 @@
 import type { GeoJsonTypes } from "geojson";
+import { getCssVar } from "@/util/dom";
 import { formatHex } from "culori";
 import { max, sum } from "lodash";
 import {
@@ -52,10 +53,8 @@ type Color = (typeof colors)[number];
 
 /** line stroke dashes for areas */
 const dashes = [
-  [10, 10],
   [5, 5],
   [5, 5, 15, 5],
-  [0, 0],
 ];
 
 type Dash = (typeof dashes)[number];
@@ -102,6 +101,7 @@ const getMarker = (
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("xmlns", ns);
   document.body.append(svg);
+  const black = getCssVar("--color-black");
 
   /** use icon point marker */
   if (type === "Point") {
@@ -118,7 +118,7 @@ const getMarker = (
 
     /** styles */
     svg.setAttribute("fill", color);
-    svg.setAttribute("stroke", "black");
+    svg.setAttribute("stroke", black);
     svg.setAttribute("stroke-width", String(stroke * 2));
     svg.setAttribute("stroke-linecap", "round");
     svg.setAttribute("stroke-linejoin", "round");

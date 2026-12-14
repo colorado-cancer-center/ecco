@@ -63,7 +63,10 @@ const handlers: Record<
       features: actual.map((feature) => {
         return {
           id:
-            feature.us_fips ?? feature.fips ?? String(feature.hs_region) ?? "",
+            feature.us_fips ||
+            feature.fips ||
+            String(feature.hs_region || "") ||
+            "",
           type: "Feature",
           geometry: JSON.parse(feature.wkb_geometry ?? "{}") as Geometry,
           properties: {
@@ -168,8 +171,8 @@ const handlers: Record<
           ...feature.properties,
           /** add name */
           name:
-            feature.properties.name ??
-            String(feature.properties.district) ??
+            feature.properties.name ||
+            String(feature.properties.district || "") ||
             "",
         },
       })),
