@@ -87,6 +87,9 @@ const black = getCssVar("--color-black");
 const white = getCssVar("--color-white");
 
 type Props = {
+  lat?: number;
+  long?: number;
+  zoom?: number;
   /** features */
   geography?: FeatureCollection<Geometry, GeographyProps>;
   locations?: FeatureCollection<Geometry, LocationProps>[];
@@ -116,6 +119,9 @@ type Props = {
 };
 
 const {
+  lat: _lat,
+  long: _long,
+  zoom: _zoom,
   geography = { type: "FeatureCollection", features: [] },
   locations = [],
   min,
@@ -135,9 +141,26 @@ const {
   highlight = "",
 } = defineProps<Props>();
 
-const lat = defineModel<number>("lat", { default: 0 });
-const long = defineModel<number>("long", { default: 0 });
-const zoom = defineModel<number>("zoom", { default: 0 });
+type Emits = {
+  (event: "update:lat", value: number): void;
+  (event: "update:long", value: number): void;
+  (event: "update:zoom", value: number): void;
+};
+
+const emit = defineEmits<Emits>();
+
+/** local zoom state */
+const lat = ref(0);
+const long = ref(0);
+const zoom = ref(1);
+
+/** sync external and local zoom stats */
+watchEffect(() => _lat !== undefined && (lat.value = _lat));
+watchEffect(() => _long !== undefined && (long.value = _long));
+watchEffect(() => _zoom !== undefined && (zoom.value = _zoom));
+watchEffect(() => emit("update:lat", lat.value));
+watchEffect(() => emit("update:long", long.value));
+watchEffect(() => emit("update:zoom", zoom.value));
 
 type Slots = {
   "top-left-upper"?: () => unknown;

@@ -113,6 +113,7 @@ const selectedMap = () => {
 const zoom = useParam("zoom", 0, numberParam);
 const lat = useParam("lat", 0, numberParam);
 const long = useParam("long", 0, numberParam);
+const syncViews = ref(true);
 
 /** map style state */
 const showLegends = ref(true);
@@ -706,10 +707,17 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
 
         <!-- customization -->
         <AppCollapsible id="customizations" label="Customization">
-          <!-- legend -->
-          <AppTooltip content="Show/hide legend panels on map">
-            <AppCheckbox v-model="showLegends" label="Show legends" />
-          </AppTooltip>
+          <div class="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+            <!-- legend -->
+            <AppTooltip content="Show/hide legend panels on map">
+              <AppCheckbox v-model="showLegends" label="Show legends" />
+            </AppTooltip>
+
+            <!-- link map -->
+            <AppTooltip content="When comparing maps, keep views in sync">
+              <AppCheckbox v-model="syncViews" label="Sync map views" />
+            </AppTooltip>
+          </div>
 
           <!-- gradient -->
           <div class="grid grid-cols-[1fr_min-content] items-end gap-2">
@@ -724,7 +732,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
                   <svg
                     :viewBox="`0 0 10 1`"
                     preserveAspectRatio="none"
-                    class="h-6 w-12"
+                    class="-my-2 h-6 w-12"
                     :class="flipGradient && '-scale-x-100'"
                   >
                     <defs>
@@ -924,9 +932,18 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
             ) in mapData"
             :key="index"
             ref="mapElements"
-            v-model:zoom="zoom"
-            v-model:lat="lat"
-            v-model:long="long"
+            v-bind="
+              syncViews || index === 0
+                ? {
+                    zoom,
+                    lat,
+                    long,
+                    'onUpdate:zoom': (value) => (zoom = value),
+                    'onUpdate:lat': (value) => (lat = value),
+                    'onUpdate:long': (value) => (long = value),
+                  }
+                : {}
+            "
             :class="[
               index === highlightedIndex
                 ? 'relative z-10 after:absolute after:inset-0 after:inset-ring-6 after:inset-ring-gold after:transition-all'
