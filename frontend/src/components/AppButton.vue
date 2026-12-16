@@ -10,7 +10,7 @@ type Props = {
 const { to, design = "normal" } = defineProps<Props>();
 
 type Slots = {
-  default?: () => unknown;
+  default: () => unknown;
 };
 
 defineSlots<Slots>();

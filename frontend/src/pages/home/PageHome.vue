@@ -684,12 +684,12 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
           <div class="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <!-- legend -->
             <AppTooltip content="Show/hide legend panels on map">
-              <AppCheckbox v-model="showLegends" label="Show legends" />
+              <AppCheckbox v-model="showLegends">Show legends</AppCheckbox>
             </AppTooltip>
 
             <!-- link map -->
             <AppTooltip content="When comparing maps, keep views in sync">
-              <AppCheckbox v-model="syncViews" label="Sync map views" />
+              <AppCheckbox v-model="syncViews">Sync map views</AppCheckbox>
             </AppTooltip>
           </div>
 
@@ -734,7 +734,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
               </AppSelect>
             </AppTooltip>
             <AppTooltip content="Reverse direction of color gradient">
-              <AppCheckbox v-model="flipGradient" label="Flip" />
+              <AppCheckbox v-model="flipGradient">Flip</AppCheckbox>
             </AppTooltip>
           </div>
 
@@ -759,7 +759,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
 
           <!-- scale min/max -->
           <AppTooltip content="Manually set scale min/max">
-            <AppCheckbox v-model="manualMinMax" label="Manual min/max" />
+            <AppCheckbox v-model="manualMinMax">Manual min/max</AppCheckbox>
           </AppTooltip>
           <div v-if="manualMinMax" class="grid grid-cols-2 gap-2">
             <AppTooltip content="Manual scale min">
@@ -820,27 +820,24 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
           <AppTooltip
             content="Adjust number of scale steps to get nice, round intervals (when power = 1)"
           >
-            <AppCheckbox v-model="niceSteps" label="Nice steps" />
+            <AppCheckbox v-model="niceSteps">Nice steps</AppCheckbox>
           </AppTooltip>
 
           <!-- layer opacities -->
           <AppTooltip content="Transparency of background layer">
-            <AppSlider
-              v-model="backgroundOpacity"
-              label="Background transparency"
-            />
+            <AppSlider v-model="backgroundOpacity">
+              Background transparency
+            </AppSlider>
           </AppTooltip>
           <AppTooltip content="Transparency of geography layer">
-            <AppSlider
-              v-model="geographyOpacity"
-              label="Geography transparency"
-            />
+            <AppSlider v-model="geographyOpacity">
+              Geography transparency
+            </AppSlider>
           </AppTooltip>
           <AppTooltip content="Transparency of resources & locations layer">
-            <AppSlider
-              v-model="locationOpacity"
-              label="Locations transparency"
-            />
+            <AppSlider v-model="locationOpacity">
+              Locations transparency
+            </AppSlider>
           </AppTooltip>
 
           <!-- dimensions -->

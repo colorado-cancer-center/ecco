@@ -58,7 +58,7 @@ onMounted(() => {
             :side-offset="10"
             :collision-padding="10"
             :arrow-padding="10"
-            class="z-90 rounded-md border border-black bg-white p-2 will-change-transform trim"
+            class="z-90 max-w-120 rounded-md border border-black bg-white p-2 will-change-transform trim"
           >
             <slot name="content">{{ content }}</slot>
             <TooltipArrow as-child>

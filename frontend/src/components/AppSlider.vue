@@ -2,20 +2,26 @@
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from "radix-vue";
 
 type Props = {
-  label: string;
   min?: number;
   max?: number;
   step?: number;
 };
 
-const { label, min = 0, max = 1, step = 0.05 } = defineProps<Props>();
+const { min = 0, max = 1, step = 0.05 } = defineProps<Props>();
+
+type Slots = {
+  /** label */
+  default: () => unknown;
+};
+
+defineSlots<Slots>();
 
 const modelValue = defineModel<number>({ required: true });
 </script>
 
 <template>
   <label class="flex flex-col items-stretch gap-1">
-    <span>{{ label }}</span>
+    <slot />
 
     <SliderRoot
       :model-value="[modelValue]"
@@ -34,7 +40,7 @@ const modelValue = defineModel<number>({ required: true });
         <SliderThumb :as-child="true">
           <div
             class="absolute size-4 rounded-full bg-current"
-            :aria-label="label"
+            :aria-label="$slots.default ? '' : ''"
           />
         </SliderThumb>
       </span>

@@ -52,7 +52,7 @@ type Slots = {
   /** label */
   default: () => unknown;
   /** extra preview for each option in dropdown and selected label */
-  preview: (props: { option?: O }) => unknown;
+  preview?: (props: { option?: O }) => unknown;
 };
 
 defineSlots<Slots>();

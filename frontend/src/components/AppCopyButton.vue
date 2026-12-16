@@ -11,7 +11,7 @@ type Props = {
 const { text } = defineProps<Props>();
 
 type Slots = {
-  default?: () => unknown;
+  default: () => unknown;
 };
 
 defineSlots<Slots>();

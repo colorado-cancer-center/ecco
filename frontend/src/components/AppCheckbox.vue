@@ -2,11 +2,12 @@
 import { Square, SquareCheck } from "@lucide/vue";
 import { SwitchRoot } from "reka-ui";
 
-type Props = {
-  label: string;
+type Slots = {
+  /** label */
+  default: () => unknown;
 };
 
-defineProps<Props>();
+defineSlots<Slots>();
 
 const checked = defineModel<boolean>();
 </script>
@@ -26,7 +27,7 @@ const checked = defineModel<boolean>();
     </SwitchRoot>
 
     <div class="grow">
-      {{ label }}
+      <slot />
     </div>
   </label>
 </template>
