@@ -146,7 +146,7 @@ const {
   niceSteps = false,
   scalePower = 1,
   scaleValues = [],
-  highlight = "",
+  highlight,
 } = defineProps<Props>();
 
 type Emits = {
@@ -458,7 +458,12 @@ watchEffect((onCleanup) => {
           color: black,
           width: matched ? 8 : hover ? 4 : 1,
         }),
-        fill: new Fill({ color }),
+        fill: new Fill({
+          color:
+            color === noDataEntry.color && _highlight === undefined
+              ? { color, src: hatch }
+              : color,
+        }),
         zIndex: hover || matched ? 1 : 0,
       });
     };
