@@ -1145,7 +1145,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
               <!-- actions -->
               <AppButton
                 v-if="selected.level === 'county'"
-                :to="`/county?a=${geography.name}&b=Colorado`"
+                :to="`/county?feature-a=${geography.name}&feature-b=Colorado&view=all`"
                 :new-tab="true"
               >
                 All county data

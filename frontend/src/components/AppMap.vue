@@ -900,7 +900,7 @@ onUnmounted(() => {
     <div ref="mapElement" class="size-full" />
 
     <!-- legends -->
-    <template v-if="showLegends && mapWidth > 800">
+    <template v-if="showLegends && mapWidth > 400">
       <!-- top left legend -->
       <div
         v-if="$slots['top-left-upper'] || $slots['top-left-lower']"

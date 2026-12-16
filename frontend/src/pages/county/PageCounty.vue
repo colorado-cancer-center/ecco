@@ -14,12 +14,13 @@ import { stringParam, useParam } from "@/pages";
 import { useQuery } from "@/util/composables";
 import { formatValue } from "@/util/math";
 import { getValue, mapEntries } from "@/util/types";
+import { orderBy } from "lodash";
 import basic from "./basic.json";
 
 /** name of selected feature a */
-const a = useParam("feature-a", "Denver", stringParam);
+const aName = useParam("feature-a", "Denver", stringParam);
 /** name of selected feature b */
-const b = useParam("feature-b", "Colorado", stringParam);
+const bName = useParam("feature-b", "Colorado", stringParam);
 
 /** statistic view options */
 const viewOptions = [
@@ -44,9 +45,12 @@ onMounted(loadGeography);
 /** options for feature to compare */
 const featureOptions = computed(() =>
   [{ id: "Colorado", label: "Colorado state" }].concat(
-    geography.value.features
-      .map((feature) => String(feature.properties.name))
-      .map((name) => ({ id: name, label: `${name} county` })),
+    orderBy(
+      geography.value.features
+        .map((feature) => String(feature.properties.name))
+        .map((name) => ({ id: name, label: `${name} county` })),
+      (county) => county.id,
+    ),
   ),
 );
 
@@ -54,7 +58,7 @@ const featureOptions = computed(() =>
 const aId = computed(() =>
   String(
     geography.value.features.find(
-      (feature) => feature.properties.name === a.value,
+      (feature) => feature.properties.name === aName.value,
     )?.id ?? "",
   ),
 );
@@ -62,7 +66,7 @@ const aId = computed(() =>
 const bId = computed(() =>
   String(
     geography.value.features.find(
-      (feature) => feature.properties.name === b.value,
+      (feature) => feature.properties.name === bName.value,
     )?.id ?? "",
   ),
 );
@@ -90,7 +94,7 @@ const {
 watch(bId, loadFeatureB, { immediate: true });
 
 /** page title */
-watchEffect(() => (appTitle.value = [`${a.value} vs. ${b.value}`]));
+watchEffect(() => (appTitle.value = [`${aName.value} vs. ${bName.value}`]));
 
 /** get select chart data from county data */
 const chartData = computed(() =>
@@ -191,25 +195,19 @@ const flatGroups = computed(() => {
     <div
       class="grid grid-cols-[1fr_min-content_1fr] place-items-center gap-4 max-sm:gap-2"
       :class="[
-        (geographyStatus === 'loading' ||
-          featureAStatus === 'loading' ||
-          featureBStatus === 'loading') &&
-          'animate-loading',
-        (geographyStatus === 'error' ||
-          featureAStatus === 'error' ||
-          featureBStatus === 'error') &&
-          'animate-error',
+        geographyStatus === 'loading' && 'animate-loading',
+        geographyStatus === 'error' && 'animate-error',
       ]"
     >
       <h1 class="contents text-base">
         <AppSelect
-          v-model="a"
+          v-model="aName"
           class="w-full *:bg-light-gold"
           :options="featureOptions"
         />
         <div>vs.</div>
         <AppSelect
-          v-model="b"
+          v-model="bName"
           class="w-full *:bg-dark-gray **:text-white"
           :options="featureOptions"
         />
@@ -236,27 +234,29 @@ const flatGroups = computed(() => {
       />
 
       <div>
+        Population
         <span class="rounded-md bg-light-gold p-1">
           {{
             formatValue(
               featureA.statistics["sociodemographics;Total"]?.value ?? "-",
+              featureA.statistics["sociodemographics;Total"]?.unit,
+              true,
             )
           }}
         </span>
-        people
       </div>
       <div></div>
       <div>
+        Population
         <span class="rounded-md bg-dark-gray p-1 text-white">
           {{
             formatValue(
-              formatValue(
-                featureB.statistics["sociodemographics;Total"]?.value ?? "-",
-              ),
+              featureB.statistics["sociodemographics;Total"]?.value ?? "-",
+              featureB.statistics["sociodemographics;Total"]?.unit,
+              true,
             )
           }}
         </span>
-        people
       </div>
     </div>
   </section>

@@ -315,8 +315,6 @@ export type Feature = Record<
     aac?: Value;
     unit: Unit;
     order?: string[];
-    state_value?: Value;
-    state_aac?: Value;
   }
 >;
 
