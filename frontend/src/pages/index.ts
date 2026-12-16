@@ -8,18 +8,16 @@ import { debounce, round } from "lodash";
 import PageAbout from "./about/PageAbout.vue";
 import PageHome from "./home/PageHome.vue";
 
-/** load redirect storage item */
-const redirect = window.sessionStorage.redirect || "";
-
-/** clear redirect storage item right after consuming */
-window.sessionStorage.removeItem("redirect");
-
 export const routes = [
   {
     name: "Home",
     path: "/",
     component: PageHome,
     beforeEnter: () => {
+      /** load redirect storage item */
+      const redirect = window.sessionStorage.redirect || "";
+      /** clear after consuming */
+      window.sessionStorage.removeItem("redirect");
       if (redirect) return redirect;
     },
     meta: { header: true },
