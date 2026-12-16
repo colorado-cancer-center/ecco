@@ -138,7 +138,7 @@
   }
 
   .lucide {
-    @apply h-[1.25em] w-[unset] shrink-0;
+    @apply inline-block h-[1.25em] w-[unset] shrink-0;
   }
 
   [disabled] {

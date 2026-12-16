@@ -13,6 +13,21 @@ import {
   useLocalStorage,
 } from "@vueuse/core";
 import {
+  Columns2,
+  Compass,
+  Download,
+  Hospital,
+  House,
+  Info,
+  Pointer,
+  Ruler,
+  Search,
+  Share,
+  SlidersHorizontal,
+  VectorPolygon,
+  X,
+} from "lucide-static";
+import {
   useVOnboarding,
   VOnboardingStep,
   VOnboardingWrapper,
@@ -66,7 +81,7 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "header" },
     content: {
-      title: "Welcome",
+      title: `${House}Welcome`,
       description: [
         "<div>Welcome to <b>ECCO</b>, an interactive site for <b>exploring cancer data in Colorado</b>!</div>",
         "<div><em>This tool is intended to support research, community inquiries, and outreach activities. It should not be used to guide clinical decisions.</em></div>",
@@ -77,7 +92,7 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "#map-grid" },
     content: {
-      title: "Intro",
+      title: `${Compass}Intro`,
       description:
         "View map statistics like population, demographics, cancer burden, risk factors, health behaviors, and environmental exposures, and local resources like cancer prevention, screening, and treatment.",
     },
@@ -86,16 +101,15 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "#map-grid" },
     content: {
-      title: "Map Controls",
-      description:
-        "Click + drag to move the map. Scroll/pinch to zoom. Click/hover over items for more info.",
+      title: `${Pointer}Map Controls`,
+      description: `<span>Click + drag to move the map. Scroll/pinch to zoom. Click/hover features for more info. Click the search button ${Search} to locate particular features on the map.</span>`,
     },
   },
   {
     ...common,
     attachTo: { element: "#geographic-level" },
     content: {
-      title: "Geographic level",
+      title: `${VectorPolygon}Geographic level`,
       description:
         "Select how the map is subdivided from the levels available in our data.",
     },
@@ -104,16 +118,15 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "#statistic" },
     content: {
-      title: "Statistic",
-      description:
-        'Select the main data to be colored on the map. Search for terms of interest or browse by category. Some statistics have extra sub-filters ("facets") you can select, like female vs. male. Click the download icon next to a statistic to download its raw data.',
+      title: `${Ruler}Statistic`,
+      description: `<span>Select the main data to be colored on the map. Search for terms of interest or browse by category. Some statistics have extra sub-filters ("facets") you can select, like female vs. male. Click the download button ${Download} next to a statistic to download its raw data.</span>`,
     },
   },
   {
     ...common,
     attachTo: { element: "#resources" },
     content: {
-      title: "Resources",
+      title: `${Hospital}Resources`,
       description:
         "Overlay local resources on the map – like clinics, centers, and services – and other locations like boundaries and districts.",
     },
@@ -122,16 +135,15 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "#compare" },
     content: {
-      title: "Compare",
-      description:
-        "Compare multiple maps side by side. Add/select a new map and choose a different combo of level/statistic/resources to compare. Drag the mini-maps to reorder, click the Xs to remove.",
+      title: `${Columns2}Compare`,
+      description: `<span>Compare multiple maps side by side. Add/select a new map and choose a different combo of level/statistic/resources to compare. Drag the mini-maps to reorder, click the cross buttons ${X} to remove.</span>`,
     },
   },
   {
     ...common,
     attachTo: { element: "#customizations" },
     content: {
-      title: "Customizations",
+      title: `${SlidersHorizontal}Customizations`,
       description:
         "Advanced. Customize the look and feel of the map, like colors, imagery, scale, etc.",
     },
@@ -140,7 +152,7 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "#map-download" },
     content: {
-      title: "Download",
+      title: `${Download}Download`,
       description:
         "Download the map in different formats for display or analysis.",
     },
@@ -149,7 +161,7 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "header" },
     content: {
-      title: "Share",
+      title: `${Share}Share`,
       description:
         "Your level/statistic/resource selections are saved in the URL. You can simply share your current page with someone as you would any other site. Use your browser's back/forward buttons to quickly hop between or undo selections.",
     },
@@ -158,7 +170,7 @@ const steps: StepEntity[] = [
     ...common,
     attachTo: { element: "nav" },
     content: {
-      title: "More Info",
+      title: `${Info}More Info`,
       description: [
         "<div>Find more info on these pages. Reach out to us for help, questions, or feedback!</div>",
         "<div>Try hovering over items on the site for in-place info/help.</div>",
@@ -228,7 +240,7 @@ useEventListener("keyup", (event: KeyboardEvent) => {
       <template #default="{ step, next, previous, isFirst, isLast }">
         <VOnboardingStep>
           <div
-            class="text-lg tracking-wide text-dark-gold uppercase"
+            class="flex items-center gap-2 text-lg tracking-wide text-dark-gold uppercase [&_svg]:size-5 [&_svg]:shrink-0"
             v-html="step.content.title"
           />
           <div

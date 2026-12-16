@@ -22,7 +22,7 @@
     "echarts": "^6.1.0",
     "html-to-image": "^1.11.13",
     "lodash": "^4.18.1",
-    "lucide-static": "^1.52.0",
+    "lucide-static": "^1.92.0",
     "micromark": "^4.0.3",
     "micromark-extension-gfm-table": "^2.1.2",
     "ol": "^10.11.0",
