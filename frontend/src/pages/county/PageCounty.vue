@@ -1,36 +1,34 @@
 <script setup lang="ts">
 import type { Unit, Value } from "@/api";
 import type { Groups } from "@/pages/home/PageHome.vue";
-import { computed, onMounted, ref, watch, watchEffect } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onMounted, watch, watchEffect } from "vue";
 import { getFeature, getLevel } from "@/api";
 import statisticGroups from "@/api/data/statistic-groups.json";
 import statisticLabels from "@/api/data/statistic-labels.json";
 import AppBarChart from "@/components/AppBarChart.vue";
-import AppHeading from "@/components/AppHeading.vue";
 import AppMap from "@/components/AppMap.vue";
 import AppSelect from "@/components/AppSelect.vue";
 import AppTooltip from "@/components/AppTooltip.vue";
 import { appTitle } from "@/meta";
+import { stringParam, useParam } from "@/pages";
 import { useQuery } from "@/util/composables";
 import { formatValue } from "@/util/math";
-import { getValue } from "@/util/types";
-import { fromPairs, isEmpty, toPairs } from "lodash";
+import { getValue, mapEntries } from "@/util/types";
 import basic from "./basic.json";
 
-const route = useRoute();
+/** name of selected feature a */
+const a = useParam("feature-a", "Denver", stringParam);
+/** name of selected feature b */
+const b = useParam("feature-b", "Colorado", stringParam);
 
-/** get fips of viewed county */
-const id = computed(() => [route.params.id].flat()[0] ?? "");
-
-/** statistic filter options */
-const filterOptions = [
+/** statistic view options */
+const viewOptions = [
   { id: "basic", label: "Basic" },
   { id: "all", label: "All" },
 ];
 
-/** selected statistic filter */
-const filter = ref<(typeof filterOptions)[number]["id"]>(filterOptions[0]!.id);
+/** selected statistic view */
+const view = useParam("view", viewOptions[0]!.id, stringParam);
 
 /** load geography data */
 const {
@@ -43,80 +41,114 @@ const {
 });
 onMounted(loadGeography);
 
-/** get all data for feature */
-const {
-  query: loadFeature,
-  data: feature,
-  status: featureStatus,
-} = useQuery(() => getFeature(id.value), { label: "", statistics: {} });
-watch(() => route.params.id, loadFeature, { immediate: true });
+/** options for feature to compare */
+const featureOptions = computed(() =>
+  [{ id: "Colorado", label: "Colorado state" }].concat(
+    geography.value.features
+      .map((feature) => String(feature.properties.name))
+      .map((name) => ({ id: name, label: `${name} county` })),
+  ),
+);
 
-const title = computed(() => feature.value?.label || id.value || "County");
+/** id of feature a */
+const aId = computed(() =>
+  String(
+    geography.value.features.find(
+      (feature) => feature.properties.name === a.value,
+    )?.id ?? "",
+  ),
+);
+/** id of feature b */
+const bId = computed(() =>
+  String(
+    geography.value.features.find(
+      (feature) => feature.properties.name === b.value,
+    )?.id ?? "",
+  ),
+);
+
+/** get all data for feature a */
+const {
+  query: loadFeatureA,
+  data: featureA,
+  status: featureAStatus,
+} = useQuery(() => getFeature(aId.value, aId.value ? "county" : "state"), {
+  label: "",
+  statistics: {},
+});
+watch(aId, loadFeatureA, { immediate: true });
+
+/** get all data for feature b */
+const {
+  query: loadFeatureB,
+  data: featureB,
+  status: featureBStatus,
+} = useQuery(() => getFeature(bId.value, bId.value ? "county" : "state"), {
+  label: "",
+  statistics: {},
+});
+watch(bId, loadFeatureB, { immediate: true });
 
 /** page title */
-watchEffect(() => (appTitle.value = [title.value]));
+watchEffect(() => (appTitle.value = [`${a.value} vs. ${b.value}`]));
 
 /** get select chart data from county data */
 const chartData = computed(() =>
-  !isEmpty(feature.value.statistics)
-    ? basic.map(({ title, showStateLevel, statistics }) => {
-        /** full value info for each statistic */
-        const statisticValues = Object.fromEntries(
-          statistics.map((statistic) => [
-            statistic,
-            feature.value.statistics[statistic],
-          ]),
-        );
+  basic.map(({ title, statistics }) => {
+    /** full value info for each statistic */
+    const aValues = Object.fromEntries(
+      statistics.map((statistic) => [
+        statistic,
+        featureA.value.statistics[statistic],
+      ]),
+    );
+    const bValues = Object.fromEntries(
+      statistics.map((statistic) => [
+        statistic,
+        featureB.value.statistics[statistic],
+      ]),
+    );
 
-        const unit = Object.values(statisticValues).find(
-          (value) => value?.unit,
-        )?.unit;
+    /** get unit from first available */
+    const unit = Object.values(aValues).find((value) => value?.unit)?.unit;
 
-        const order = Object.values(statisticValues).find(
-          (value) => value?.order,
-        )?.order;
+    /** get order from first available */
+    const order = Object.values(aValues).find((value) => value?.order)?.order;
 
-        const county = fromPairs(
-          toPairs(statisticValues).map(([key, value]) => [
-            getValue(statisticLabels, key) ?? key,
-            value?.value,
-          ]),
-        );
+    /** chart series for feature a */
+    const aSeries = mapEntries(aValues, (key, value) => [
+      getValue(statisticLabels, key) ?? key,
+      value?.value,
+    ]);
 
-        const state = showStateLevel
-          ? fromPairs(
-              toPairs(statisticValues).map(([key, value]) => [
-                getValue(statisticLabels, key) ?? key,
-                value?.state_value,
-              ]),
-            )
-          : undefined;
+    /** chart series for feature b */
+    const bSeries = mapEntries(bValues, (key, value) => [
+      getValue(statisticLabels, key) ?? key,
+      value?.value,
+    ]);
 
-        return {
-          title,
-          unit,
-          order,
-          data: {
-            County: county,
-            ...(showStateLevel && { State: state }),
-          },
-        };
-      })
-    : [],
-);
-
-type StatisticOrGroup =
-  | { group: string; depth: number }
-  | {
-      label: string;
-      value?: Value;
-      compare?: string;
-      state?: Value;
-      unit?: Unit;
+    /** chart series */
+    const data = {
+      ...(Object.values(aSeries).some(Boolean) ? { a: aSeries } : undefined),
+      ...(Object.values(bSeries).some(Boolean) ? { b: bSeries } : undefined),
     };
+
+    return { title, unit, order, data };
+  }),
+);
 
 /** statistic groups to flat list */
 const flatGroups = computed(() => {
+  type StatisticOrGroup =
+    | { group: string; depth: number }
+    | {
+        label: string;
+        valueA?: Value;
+        compare?: string;
+        valueB?: Value;
+        unit?: Unit;
+      };
+
   const recurse = (
     groups: Groups = statisticGroups,
     depth = 0,
@@ -132,19 +164,22 @@ const flatGroups = computed(() => {
       /** statistic details */
       const label =
         getValue(statisticLabels, statisticOrGroup) ?? statisticOrGroup;
-      const value = feature.value.statistics[statisticOrGroup]?.value;
-      const state = feature.value.statistics[statisticOrGroup]?.state_value;
-      const compare =
-        value !== undefined && state !== undefined
-          ? value > state
-            ? ">"
-            : value < state
-              ? "<"
-              : "="
-          : undefined;
-      const unit = feature.value.statistics[statisticOrGroup]?.unit;
+      const valueA = featureA.value.statistics[statisticOrGroup]?.value;
+      const valueB = featureB.value.statistics[statisticOrGroup]?.value;
+      let compare = undefined;
+      if (
+        valueA !== undefined &&
+        valueB !== undefined &&
+        typeof valueA === "number" &&
+        typeof valueB === "number"
+      ) {
+        if (valueA > valueB) compare = ">";
+        else if (valueA < valueB) compare = "<";
+        else compare = "=";
+      }
+      const unit = featureA.value.statistics[statisticOrGroup]?.unit;
 
-      return [{ label, value, compare, state, unit }];
+      return [{ label, valueA, compare, valueB, unit }];
     });
 
   return recurse();
@@ -152,158 +187,178 @@ const flatGroups = computed(() => {
 </script>
 
 <template>
-  <section class="[--content:200]">
-    <AppHeading level="1" class="self-center">
-      {{ title }}
-    </AppHeading>
+  <section class="text-center [--content:140]">
+    <div
+      class="grid grid-cols-[1fr_min-content_1fr] place-items-center gap-4 max-sm:gap-2"
+      :class="[
+        (geographyStatus === 'loading' ||
+          featureAStatus === 'loading' ||
+          featureBStatus === 'loading') &&
+          'animate-loading',
+        (geographyStatus === 'error' ||
+          featureAStatus === 'error' ||
+          featureBStatus === 'error') &&
+          'animate-error',
+      ]"
+    >
+      <h1 class="contents text-base">
+        <AppSelect
+          v-model="a"
+          class="w-full *:bg-light-gold"
+          :options="featureOptions"
+        />
+        <div>vs.</div>
+        <AppSelect
+          v-model="b"
+          class="w-full *:bg-dark-gray **:text-white"
+          :options="featureOptions"
+        />
+      </h1>
 
-    <div class="grid grid-cols-2 gap-8 max-sm:grid-cols-1">
       <AppMap
-        ref="map"
-        class="aspect-4/3 h-full"
+        class="aspect-4/3 w-full"
         :class="[
           geographyStatus === 'loading' && 'animate-loading',
           geographyStatus === 'error' && 'animate-error',
         ]"
         :geography="geography"
-        :highlight="id"
+        :highlight="aId"
+      />
+      <div>vs.</div>
+      <AppMap
+        class="aspect-4/3 w-full"
+        :class="[
+          geographyStatus === 'loading' && 'animate-loading',
+          geographyStatus === 'error' && 'animate-error',
+        ]"
+        :geography="geography"
+        :highlight="bId"
       />
 
-      <div
-        class="flex flex-col items-start gap-8 self-center"
-        :class="[
-          featureStatus === 'loading' && 'animate-loading',
-          featureStatus === 'error' && 'animate-error',
-        ]"
-      >
-        <AppSelect
-          v-model="filter"
-          class="w-30"
-          :options="filterOptions"
-          label="Data"
-        />
-
-        <p class="text-center">
-          <span class="rounded-md bg-light-gold p-1">{{ feature.label }}</span>
-          vs.
-          <span class="rounded-md bg-dark-gray p-1 text-white">Colorado</span>
-        </p>
-
-        <p class="text-center">
-          <strong>Population</strong>{{ " " }}
-          <span class="rounded-md bg-light-gold p-1">
-            {{
+      <div>
+        <span class="rounded-md bg-light-gold p-1">
+          {{
+            formatValue(
+              featureA.statistics["sociodemographics;Total"]?.value ?? "-",
+            )
+          }}
+        </span>
+        people
+      </div>
+      <div></div>
+      <div>
+        <span class="rounded-md bg-dark-gray p-1 text-white">
+          {{
+            formatValue(
               formatValue(
-                feature.statistics["sociodemographics;Total"]?.value ?? "-",
-              )
-            }}
-          </span>
-          vs.
-          <span class="rounded-md bg-dark-gray p-1 text-white">
-            {{
-              formatValue(
-                formatValue(
-                  feature.statistics["sociodemographics;Total"]?.state_value ??
-                    "-",
-                ),
-              )
-            }}
-          </span>
-        </p>
+                featureB.statistics["sociodemographics;Total"]?.value ?? "-",
+              ),
+            )
+          }}
+        </span>
+        people
       </div>
     </div>
   </section>
 
   <section
-    v-if="filter === 'basic'"
     :class="[
-      featureStatus === 'loading' && 'animate-loading',
-      featureStatus === 'error' && 'animate-error',
+      (geographyStatus === 'loading' ||
+        featureAStatus === 'loading' ||
+        featureBStatus === 'loading') &&
+        'animate-loading',
+      (geographyStatus === 'error' ||
+        featureAStatus === 'error' ||
+        featureBStatus === 'error') &&
+        'animate-error',
+      view === 'all' && '[--content:200]',
     ]"
   >
-    <div
-      class="grid grid-cols-[repeat(auto-fit,minmax(min(--spacing(100),100%),1fr))] place-content-center place-items-center gap-16"
-    >
-      <AppBarChart
-        v-for="(chart, index) in chartData"
-        :key="index"
-        :title="chart.title"
-        :data="chart.data"
-        :unit="chart.unit"
-        :order="chart.order"
-      />
-    </div>
-  </section>
+    <AppSelect
+      v-model="view"
+      :options="viewOptions"
+      class="w-30 self-center"
+      label="Data view"
+    />
 
-  <section
-    v-else-if="filter === 'all'"
-    class="[--content:200]"
-    :class="[
-      featureStatus === 'loading' && 'animate-loading',
-      featureStatus === 'error' && 'animate-error',
-    ]"
-  >
-    <div
-      class="grid grid-cols-[1fr_max-content_max-content_max-content] items-center gap-1 text-center *:rounded-md *:p-1"
-    >
-      <template v-for="(statisticOrGroup, index) in flatGroups" :key="index">
-        <template v-if="'group' in statisticOrGroup">
-          <component
-            :is="`h${statisticOrGroup.depth + 2}`"
-            class="col-span-full text-left"
-            :class="[
-              statisticOrGroup.depth === 0 && 'not-first:mt-12 not-last:mb-4',
-              statisticOrGroup.depth === 1 && 'not-first:mt-8 not-last:mb-2',
-            ]"
-          >
-            {{ statisticOrGroup.group }}
-          </component>
+    <template v-if="view === 'basic'">
+      <div
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(--spacing(100),100%),1fr))] place-content-center place-items-center gap-16"
+      >
+        <AppBarChart
+          v-for="(chart, index) in chartData"
+          :key="index"
+          :title="chart.title"
+          :data="chart.data"
+          :unit="chart.unit"
+          :order="chart.order"
+        />
+      </div>
+    </template>
+
+    <template v-else-if="view === 'all'">
+      <div
+        class="grid grid-cols-[1fr_max-content_max-content_max-content] items-center gap-1 text-center *:rounded-md *:p-1"
+      >
+        <template v-for="(statisticOrGroup, index) in flatGroups" :key="index">
+          <template v-if="'group' in statisticOrGroup">
+            <component
+              :is="`h${statisticOrGroup.depth + 2}`"
+              class="col-span-full text-left"
+              :class="[
+                statisticOrGroup.depth === 0 && 'not-first:mt-12 not-last:mb-4',
+                statisticOrGroup.depth === 1 && 'not-first:mt-8 not-last:mb-2',
+              ]"
+            >
+              {{ statisticOrGroup.group }}
+            </component>
+          </template>
+          <template v-else>
+            <span class="text-left">{{ statisticOrGroup.label }}</span>
+            <AppTooltip
+              v-if="
+                statisticOrGroup.valueA !== undefined &&
+                statisticOrGroup.unit !== undefined
+              "
+              :content="
+                formatValue(statisticOrGroup.valueA!, statisticOrGroup.unit!)
+              "
+            >
+              <span class="bg-light-gold">
+                {{
+                  formatValue(
+                    statisticOrGroup.valueA!,
+                    statisticOrGroup.unit!,
+                    true,
+                  )
+                }}
+              </span>
+            </AppTooltip>
+            <span v-else />
+            <span>{{ statisticOrGroup.compare }}</span>
+            <AppTooltip
+              v-if="
+                statisticOrGroup.valueB !== undefined &&
+                statisticOrGroup.unit !== undefined
+              "
+              :content="
+                formatValue(statisticOrGroup.valueB!, statisticOrGroup.unit!)
+              "
+            >
+              <span class="bg-dark-gray text-white">
+                {{
+                  formatValue(
+                    statisticOrGroup.valueB!,
+                    statisticOrGroup.unit!,
+                    true,
+                  )
+                }}
+              </span>
+            </AppTooltip>
+            <span v-else />
+          </template>
         </template>
-        <template v-else>
-          <span class="text-left">{{ statisticOrGroup.label }}</span>
-          <AppTooltip
-            v-if="
-              statisticOrGroup.value !== undefined &&
-              statisticOrGroup.unit !== undefined
-            "
-            :content="
-              formatValue(statisticOrGroup.value!, statisticOrGroup.unit!)
-            "
-          >
-            <span class="bg-light-gold">
-              {{
-                formatValue(
-                  statisticOrGroup.value!,
-                  statisticOrGroup.unit!,
-                  true,
-                )
-              }}
-            </span>
-          </AppTooltip>
-          <span v-else />
-          <span>{{ statisticOrGroup.compare }}</span>
-          <AppTooltip
-            v-if="
-              statisticOrGroup.state !== undefined &&
-              statisticOrGroup.unit !== undefined
-            "
-            :content="
-              formatValue(statisticOrGroup.state!, statisticOrGroup.unit!)
-            "
-          >
-            <span class="bg-dark-gray text-white">
-              {{
-                formatValue(
-                  statisticOrGroup.state!,
-                  statisticOrGroup.unit!,
-                  true,
-                )
-              }}
-            </span>
-          </AppTooltip>
-          <span v-else />
-        </template>
-      </template>
-    </div>
+      </div>
+    </template>
   </section>
 </template>

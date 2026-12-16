@@ -1,4 +1,4 @@
-import { reactive, ref, watch } from "vue";
+import { onUnmounted, reactive, ref, watch } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import PageContact from "@/pages/contact/PageContact.vue";
 import PageCounty from "@/pages/county/PageCounty.vue";
@@ -25,6 +25,12 @@ export const routes = [
     meta: { header: true },
   },
   {
+    name: "County",
+    path: "/county",
+    component: PageCounty,
+    meta: { header: true },
+  },
+  {
     name: "Sources",
     path: "/sources",
     component: PageSources,
@@ -41,11 +47,6 @@ export const routes = [
     path: "/contact",
     component: PageContact,
     meta: { header: true },
-  },
-  {
-    name: "County",
-    path: "/county/:id",
-    component: PageCounty,
   },
 ];
 
@@ -149,6 +150,12 @@ export const useParam = <Type>(
     },
     { immediate: true },
   );
+
+  /** cleanup on unmount */
+  onUnmounted(() => {
+    delete params[key];
+    value.value = undefined;
+  });
 
   return value;
 };

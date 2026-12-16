@@ -56,7 +56,15 @@ import { sleep, waitFor } from "@/util/misc";
 import { hexAlpha } from "@/util/string";
 import { Search } from "@lucide/vue";
 import { useElementSize } from "@vueuse/core";
-import { extent, pairs, range, scaleQuantile, ticks, tickStep } from "d3";
+import {
+  extent,
+  pairs,
+  range,
+  scaleLinear,
+  scaleQuantile,
+  ticks,
+  tickStep,
+} from "d3";
 import { debounce, isEmpty, upperFirst } from "lodash";
 import { Feature, Map, Overlay, View } from "ol";
 import { pointerMove } from "ol/events/condition";
@@ -357,8 +365,15 @@ view.on("change:resolution", () => {
 });
 
 /** on immediate view zoom */
-const immediateZoom = ref(view.getZoom());
-view.on("change:resolution", () => (immediateZoom.value = view.getZoom()));
+const immediateZoom = ref(view.getZoom() || 1);
+view.on("change:resolution", () => (immediateZoom.value = view.getZoom() || 1));
+
+/** tailor font size to zoom */
+const fontSizeScale = scaleLinear()
+  .domain([3, 5, 7, 10])
+  .range([0, 3, 12, 20])
+  .clamp(true);
+const fontSize = computed(() => fontSizeScale(immediateZoom.value));
 
 /** background source object */
 const backgroundSource = new XYZ({
@@ -837,7 +852,7 @@ const fit = async () => {
 
   if (highlight)
     /** zoom out a bit to give context of surroundings */
-    view.adjustZoom(-1);
+    view.adjustZoom(-0.5);
 };
 
 onMounted(async () => {
@@ -849,6 +864,9 @@ onMounted(async () => {
     /** fit view to content */
     fit();
 });
+
+/** when highlighted feature changes, re-fit */
+watch(() => highlight, fit);
 
 /** get geojson data */
 const getGeo = (): FeatureCollection => ({
@@ -878,18 +896,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    ref="frameElement"
-    class="relative transition-all"
-    :style="{
-      '--zoom': immediateZoom,
-      '--label-opacity': geographyOpacity,
-    }"
-  >
+  <div ref="frameElement" class="relative transition-all">
     <div ref="mapElement" class="size-full" />
 
     <!-- legends -->
-    <template v-if="showLegends">
+    <template v-if="showLegends && mapWidth > 800">
       <!-- top left legend -->
       <div
         v-if="$slots['top-left-upper'] || $slots['top-left-lower']"
@@ -981,6 +992,12 @@ onUnmounted(() => {
       >
         <slot name="bottom-left" />
       </div>
+
+      <!-- attribution -->
+      <div
+        class="absolute bottom-0 left-0 bg-white/75 p-0.5 text-xs text-balance"
+        v-html="attribution"
+      />
     </template>
 
     <!-- geography labels -->
@@ -988,8 +1005,11 @@ onUnmounted(() => {
       v-for="(feature, index) of geographyFeaturesWLabels"
       :key="index"
       ref="geographyLabelElements"
-      class="flex flex-col items-center gap-1 rounded-md text-center text-[calc(var(--zoom)*2px)] text-white select-none text-stroke-1.5 text-stroke-black [:has(>&)]:pointer-events-none"
-      :style="{ opacity: geographyOpacity }"
+      class="flex flex-col items-center gap-1 rounded-md text-center text-white select-none text-stroke-1.5 text-stroke-black [:has(>&)]:pointer-events-none"
+      :style="{
+        opacity: geographyOpacity,
+        fontSize: fontSize + 'px',
+      }"
     >
       {{ feature.get("label") }}
     </div>
@@ -1019,11 +1039,6 @@ onUnmounted(() => {
         :location="selectedLocation.getProperties() as LocationProps"
       />
     </div>
-
-    <div
-      class="absolute bottom-0 left-0 bg-white/75 p-0.5 text-xs text-balance"
-      v-html="attribution"
-    />
   </div>
 </template>
 

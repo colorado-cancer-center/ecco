@@ -152,7 +152,10 @@ const onKeypress = async ({ key }: KeyboardEvent) => {
     :class="multi ? 'grid grid-cols-[1fr_min-content]' : 'grid'"
     class="gap-2"
   >
-    <div :class="['flex items-center gap-2', multi ? 'col-span-2' : '']">
+    <div
+      v-if="label || $slots.default"
+      :class="['flex items-center gap-2', multi ? 'col-span-2' : '']"
+    >
       {{ label }}
       <slot />
     </div>

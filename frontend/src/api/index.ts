@@ -321,7 +321,7 @@ export type Feature = Record<
 >;
 
 /** get full details of all statistics for feature of geographic level */
-export const getFeature = async (feature: string, level = "county") => {
+export const getFeature = async (feature = "", level = "county") => {
   /** build request */
   const url = new URL(`${api}/feature/${feature}`);
   url.searchParams.set("level", level);
