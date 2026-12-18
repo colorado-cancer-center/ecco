@@ -102,7 +102,7 @@ const steps: StepEntity[] = [
     attachTo: { element: "#map-grid" },
     content: {
       title: `${Pointer}Map Controls`,
-      description: `<span>Click + drag to move the map. Scroll/pinch to zoom. Click/hover features for more info. Click the search button ${Search} to locate particular features on the map.</span>`,
+      description: `<span>Click + drag to move the map. Scroll/pinch to zoom. Click/hover features for more info. Use the search button ${Search} to locate particular features on the map.</span>`,
     },
   },
   {
@@ -119,7 +119,7 @@ const steps: StepEntity[] = [
     attachTo: { element: "#statistic" },
     content: {
       title: `${Ruler}Statistic`,
-      description: `<span>Select the main data to be colored on the map. Search for terms of interest or browse by category. Some statistics have extra sub-filters ("facets") you can select, like female vs. male. Click the download button ${Download} next to a statistic to download its raw data.</span>`,
+      description: `<span>Select the main data to be colored on the map. Search for terms of interest or browse by category. Some statistics have extra sub-filters ("facets") you can select, like female vs. male. Use the download button ${Download} next to a statistic to download its raw data.</span>`,
     },
   },
   {
@@ -136,7 +136,7 @@ const steps: StepEntity[] = [
     attachTo: { element: "#compare" },
     content: {
       title: `${Columns2}Compare`,
-      description: `<span>Compare multiple maps side by side. Add/select a new map and choose a different combo of level/statistic/resources to compare. Drag the mini-maps to reorder, click the cross buttons ${X} to remove.</span>`,
+      description: `<span>Compare multiple maps side by side. Add/select a new map and choose a different combo of level/statistic/resources to compare. Drag the mini-maps to reorder, use the cross buttons ${X} to remove.</span>`,
     },
   },
   {

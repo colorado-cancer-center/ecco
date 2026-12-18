@@ -274,12 +274,9 @@ const flatGroups = computed(() => {
       view === 'all' && '[--content:200]',
     ]"
   >
-    <AppSelect
-      v-model="view"
-      :options="viewOptions"
-      class="w-30 self-center"
-      label="Data view"
-    />
+    <AppSelect v-model="view" :options="viewOptions" class="w-30 self-center">
+      Data view
+    </AppSelect>
 
     <template v-if="view === 'basic'">
       <div

@@ -31,7 +31,6 @@ import {
 } from "reka-ui";
 
 type Props = {
-  label?: string;
   options: (O | Group)[];
   multi?: boolean;
   truncate?: boolean;
@@ -39,12 +38,7 @@ type Props = {
 
 type Value = O["id"] | O["id"][];
 
-const {
-  label,
-  options,
-  multi = false,
-  truncate = false,
-} = defineProps<Props>();
+const { options, multi = false, truncate = false } = defineProps<Props>();
 
 const modelValue = defineModel<Value>({ required: true });
 
@@ -153,10 +147,9 @@ const onKeypress = async ({ key }: KeyboardEvent) => {
     class="gap-2"
   >
     <div
-      v-if="label || $slots.default"
+      v-if="$slots.default"
       :class="['flex items-center gap-2', multi ? 'col-span-2' : '']"
     >
-      {{ label }}
       <slot />
     </div>
 

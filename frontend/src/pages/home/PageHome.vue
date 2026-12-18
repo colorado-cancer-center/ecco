@@ -600,8 +600,9 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
               v-model="selectedMap().factors[factor]!"
               :options="options"
               class="contents!"
-              :label="label"
-            />
+            >
+              {{ label }}
+            </AppSelect>
           </template>
         </div>
 
@@ -698,10 +699,10 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
             <AppTooltip content="Gradient to use for coloring map data">
               <AppSelect
                 v-model="selectedGradient"
-                label="Gradient"
                 :options="gradientOptions"
                 :truncate="true"
               >
+                Gradient
                 <template #preview="{ option }">
                   <svg
                     :viewBox="`0 0 10 1`"
@@ -998,8 +999,8 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
                 "
                 class="rounded-md border border-gray bg-pale-gold p-2 text-sm"
               >
-                No data for this combo of level/statistic, try changing one of
-                them.
+                No data for this combo of level/statistic/factors, try changing
+                one of them.
               </div>
 
               <div v-if="statistic.state">
