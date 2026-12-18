@@ -1,3 +1,5 @@
+import { formatHex } from "culori";
+
 /** make plain text label from (possible) html string */
 export const makeLabel = (string: string) =>
   (
@@ -13,3 +15,10 @@ export const formatDate = (date?: Date | string) => {
     day: "numeric",
   });
 };
+
+/** hex color with alpha */
+export const hexAlpha = (color: string, alpha: number) =>
+  formatHex(color) +
+  Math.floor(alpha * 255)
+    .toString(16)
+    .padStart(2, "0");

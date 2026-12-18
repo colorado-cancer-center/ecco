@@ -63,7 +63,10 @@ const handlers: Record<
       features: actual.map((feature) => {
         return {
           id:
-            feature.us_fips ?? feature.fips ?? String(feature.hs_region) ?? "",
+            feature.us_fips ||
+            feature.fips ||
+            String(feature.hs_region || "") ||
+            "",
           type: "Feature",
           geometry: JSON.parse(feature.wkb_geometry ?? "{}") as Geometry,
           properties: {
@@ -168,8 +171,8 @@ const handlers: Record<
           ...feature.properties,
           /** add name */
           name:
-            feature.properties.name ??
-            String(feature.properties.district) ??
+            feature.properties.name ||
+            String(feature.properties.district || "") ||
             "",
         },
       })),
@@ -179,20 +182,21 @@ const handlers: Record<
   },
 
   "/feature/(.*)$": async (request, feature = "") => {
-    const url = new URL(`${api}/stats/by-county/${feature}`);
+    const url = new URL(`${api}/stats/by-county/${feature || "08031"}`);
 
     const actual: _StatsByCounty = await (await fetch(url)).json();
+    const level = new URL(request.url).searchParams.get("level");
 
     const desired: Feature = Object.fromEntries(
       Object.entries(actual.categories).flatMap(([category, { measures }]) =>
         Object.entries(measures).map(([measure, value]) => [
           `${category};${measure}`,
           {
-            value: value.value ?? undefined,
-            aac: value.aac ?? undefined,
+            value:
+              (level === "state" ? value.state_value : value.value) ??
+              undefined,
+            aac: (level === "state" ? value.state_aac : value.aac) ?? undefined,
             unit: value.unit ?? "count",
-            state_value: value.state_value ?? undefined,
-            state_aac: value.state_aac ?? undefined,
             order: value.order ?? undefined,
           },
         ]),

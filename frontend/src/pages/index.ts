@@ -1,4 +1,4 @@
-import { reactive, ref, watch } from "vue";
+import { onUnmounted, reactive, ref, watch } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import PageContact from "@/pages/contact/PageContact.vue";
 import PageCounty from "@/pages/county/PageCounty.vue";
@@ -8,20 +8,24 @@ import { debounce, round } from "lodash";
 import PageAbout from "./about/PageAbout.vue";
 import PageHome from "./home/PageHome.vue";
 
-/** load redirect storage item */
-const redirect = window.sessionStorage.redirect || "";
-
-/** clear redirect storage item right after consuming */
-window.sessionStorage.removeItem("redirect");
-
 export const routes = [
   {
     name: "Home",
     path: "/",
     component: PageHome,
     beforeEnter: () => {
+      /** load redirect storage item */
+      const redirect = window.sessionStorage.redirect || "";
+      /** clear after consuming */
+      window.sessionStorage.removeItem("redirect");
       if (redirect) return redirect;
     },
+    meta: { header: true },
+  },
+  {
+    name: "County",
+    path: "/county",
+    component: PageCounty,
     meta: { header: true },
   },
   {
@@ -41,11 +45,6 @@ export const routes = [
     path: "/contact",
     component: PageContact,
     meta: { header: true },
-  },
-  {
-    name: "County",
-    path: "/county/:id",
-    component: PageCounty,
   },
 ];
 
@@ -149,6 +148,12 @@ export const useParam = <Type>(
     },
     { immediate: true },
   );
+
+  /** cleanup on unmount */
+  onUnmounted(() => {
+    delete params[key];
+    value.value = undefined;
+  });
 
   return value;
 };

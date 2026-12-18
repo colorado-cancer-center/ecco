@@ -113,6 +113,7 @@ const selectedMap = () => {
 const zoom = useParam("zoom", 0, numberParam);
 const lat = useParam("lat", 0, numberParam);
 const long = useParam("long", 0, numberParam);
+const syncViews = ref(true);
 
 /** map style state */
 const showLegends = ref(true);
@@ -343,41 +344,16 @@ const factorOptions = computed(() => {
   return options;
 });
 
-/**
- * select statistic, dropping selected factor values the new statistic doesn't
- * have (e.g. mortality's stage "NA" when switching to incidence), so they get
- * replaced with the new statistic's defaults below. done in the same tick as
- * setting the statistic (rather than in a watcher), so the url param sync sees
- * both changes at once and doesn't restore the stale factors.
- */
-const selectStatistic = (statistic: string) => {
-  const available = statistics.value[statistic]?.factors;
-  const factors = { ...selectedMap().factors };
-  if (available)
-    for (const [factor, value] of Object.entries(factors)) {
-      const values = available[factor]?.values;
-      if (values && Object.keys(values).length && !(value in values))
-        delete factors[factor];
-    }
-  selectedMap().statistic = statistic;
-  selectedMap().factors = factors;
-};
-
-/** auto-select default factors */
+/** set blank factor values */
 watchEffect(() => {
   /** factors available for selected statistic */
   const available = statistics.value[selectedMap().statistic]?.factors ?? {};
 
-  for (const [factor, { default: _default }] of Object.entries(available)) {
-    /** if already selected, ignore */
+  for (const [factor, value] of Object.entries(available)) {
+    /** if factor already has selected value, ignore */
     if (factor in selectedMap().factors) continue;
-    /**
-     * use this statistic's own default, not the first of the values merged
-     * across all statistics, which may not exist for this statistic
-     */
-    if (!_default) continue;
     /** set default */
-    selectedMap().factors[factor] = _default;
+    if (value.default) selectedMap().factors[factor] = value.default;
   }
 });
 
@@ -575,14 +551,13 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
         <!-- statistic -->
         <AppTree
           id="statistic"
-          :model-value="selectedMap().statistic"
+          v-model="selectedMap().statistic"
           :tree="statisticOptions"
-          class="max-h-200 min-h-60 resize-y gap-2 overflow-y-hidden rounded-md border border-gray bg-white p-4 [:not([style*=height])]:grow [:not([style*=height])]:basis-0"
+          class="max-h-max min-h-60 resize-y gap-2 overflow-y-hidden rounded-md border border-gray bg-white p-4 [:not([style*=height])]:max-h-160"
           :class="[
             statisticStatus === 'loading' && 'animate-loading',
             statisticStatus === 'error' && 'animate-error',
           ]"
-          @update:model-value="selectStatistic"
         >
           <template #default>
             <Ruler
@@ -706,10 +681,17 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
 
         <!-- customization -->
         <AppCollapsible id="customizations" label="Customization">
-          <!-- legend -->
-          <AppTooltip content="Show/hide legend panels on map">
-            <AppCheckbox v-model="showLegends" label="Show legends" />
-          </AppTooltip>
+          <div class="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+            <!-- legend -->
+            <AppTooltip content="Show/hide legend panels on map">
+              <AppCheckbox v-model="showLegends">Show legends</AppCheckbox>
+            </AppTooltip>
+
+            <!-- link map -->
+            <AppTooltip content="When comparing maps, keep views in sync">
+              <AppCheckbox v-model="syncViews">Sync map views</AppCheckbox>
+            </AppTooltip>
+          </div>
 
           <!-- gradient -->
           <div class="grid grid-cols-[1fr_min-content] items-end gap-2">
@@ -724,7 +706,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
                   <svg
                     :viewBox="`0 0 10 1`"
                     preserveAspectRatio="none"
-                    class="h-6 w-12"
+                    class="-my-2 h-6 w-12"
                     :class="flipGradient && '-scale-x-100'"
                   >
                     <defs>
@@ -752,7 +734,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
               </AppSelect>
             </AppTooltip>
             <AppTooltip content="Reverse direction of color gradient">
-              <AppCheckbox v-model="flipGradient" label="Flip" />
+              <AppCheckbox v-model="flipGradient">Flip</AppCheckbox>
             </AppTooltip>
           </div>
 
@@ -777,7 +759,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
 
           <!-- scale min/max -->
           <AppTooltip content="Manually set scale min/max">
-            <AppCheckbox v-model="manualMinMax" label="Manual min/max" />
+            <AppCheckbox v-model="manualMinMax">Manual min/max</AppCheckbox>
           </AppTooltip>
           <div v-if="manualMinMax" class="grid grid-cols-2 gap-2">
             <AppTooltip content="Manual scale min">
@@ -838,27 +820,24 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
           <AppTooltip
             content="Adjust number of scale steps to get nice, round intervals (when power = 1)"
           >
-            <AppCheckbox v-model="niceSteps" label="Nice steps" />
+            <AppCheckbox v-model="niceSteps">Nice steps</AppCheckbox>
           </AppTooltip>
 
           <!-- layer opacities -->
           <AppTooltip content="Transparency of background layer">
-            <AppSlider
-              v-model="backgroundOpacity"
-              label="Background transparency"
-            />
+            <AppSlider v-model="backgroundOpacity">
+              Background transparency
+            </AppSlider>
           </AppTooltip>
           <AppTooltip content="Transparency of geography layer">
-            <AppSlider
-              v-model="geographyOpacity"
-              label="Geography transparency"
-            />
+            <AppSlider v-model="geographyOpacity">
+              Geography transparency
+            </AppSlider>
           </AppTooltip>
           <AppTooltip content="Transparency of resources & locations layer">
-            <AppSlider
-              v-model="locationOpacity"
-              label="Locations transparency"
-            />
+            <AppSlider v-model="locationOpacity">
+              Locations transparency
+            </AppSlider>
           </AppTooltip>
 
           <!-- dimensions -->
@@ -924,9 +903,18 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
             ) in mapData"
             :key="index"
             ref="mapElements"
-            v-model:zoom="zoom"
-            v-model:lat="lat"
-            v-model:long="long"
+            v-bind="
+              syncViews || index === 0
+                ? {
+                    zoom,
+                    lat,
+                    long,
+                    'onUpdate:zoom': (value) => (zoom = value),
+                    'onUpdate:lat': (value) => (lat = value),
+                    'onUpdate:long': (value) => (long = value),
+                  }
+                : {}
+            "
             :class="[
               index === highlightedIndex
                 ? 'relative z-10 after:absolute after:inset-0 after:inset-ring-6 after:inset-ring-gold after:transition-all'
@@ -1154,7 +1142,7 @@ const { toggle: fullscreen } = useFullscreen(mapGridElement);
               <!-- actions -->
               <AppButton
                 v-if="selected.level === 'county'"
-                :to="`/county/${geography.id}`"
+                :to="`/county?feature-a=${geography.name}&feature-b=Colorado&view=all`"
                 :new-tab="true"
               >
                 All county data

@@ -13,6 +13,12 @@ type Props = {
 
 defineProps<Props>();
 
+type Emits = {
+  clear: [];
+};
+
+const emit = defineEmits<Emits>();
+
 const modelValue = defineModel<string>({ required: true });
 
 const sideElement = useTemplateRef("sideElement");
@@ -35,7 +41,13 @@ const sideSize = useElementSize(sideElement, undefined, { box: "border-box" });
       ref="sideElement"
       class="absolute inset-y-0 right-0 aspect-square *:size-full"
     >
-      <button v-if="modelValue" @click="modelValue = ''">
+      <button
+        v-if="modelValue"
+        @click="
+          modelValue = '';
+          emit('clear');
+        "
+      >
         <X />
       </button>
       <div v-else-if="icon" class="grid place-items-center text-gray">

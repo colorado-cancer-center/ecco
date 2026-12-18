@@ -52,7 +52,7 @@ type Slots = {
   /** label */
   default: () => unknown;
   /** extra preview for each option in dropdown and selected label */
-  preview: (props: { option?: O }) => unknown;
+  preview?: (props: { option?: O }) => unknown;
 };
 
 defineSlots<Slots>();
@@ -152,7 +152,10 @@ const onKeypress = async ({ key }: KeyboardEvent) => {
     :class="multi ? 'grid grid-cols-[1fr_min-content]' : 'grid'"
     class="gap-2"
   >
-    <div :class="['flex items-center gap-2', multi ? 'col-span-2' : '']">
+    <div
+      v-if="label || $slots.default"
+      :class="['flex items-center gap-2', multi ? 'col-span-2' : '']"
+    >
       {{ label }}
       <slot />
     </div>

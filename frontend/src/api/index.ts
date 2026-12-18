@@ -131,10 +131,7 @@ export const getStatistics = async () => {
 
     factors: mapValues(value.factors, (values, factor) => ({
       label: getValue(factorLabels, factor) ?? factor,
-      /**
-       * default value (first in list). keep explicitly, since object key order
-       * below isn't reliable (e.g. numeric-like keys such as years get sorted)
-       */
+      /** first in list as default, preserve here b/c number-like string keys get sorted */
       default: values[0],
       values: Object.fromEntries(
         values.map((value) => [
@@ -318,13 +315,11 @@ export type Feature = Record<
     aac?: Value;
     unit: Unit;
     order?: string[];
-    state_value?: Value;
-    state_aac?: Value;
   }
 >;
 
 /** get full details of all statistics for feature of geographic level */
-export const getFeature = async (feature: string, level = "county") => {
+export const getFeature = async (feature = "", level = "county") => {
   /** build request */
   const url = new URL(`${api}/feature/${feature}`);
   url.searchParams.set("level", level);

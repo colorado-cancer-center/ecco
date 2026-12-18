@@ -11,7 +11,7 @@ type Props = {
 const { to, newTab = undefined } = defineProps<Props>();
 
 type Slots = {
-  default?: () => unknown;
+  default: () => unknown;
 };
 
 defineSlots<Slots>();

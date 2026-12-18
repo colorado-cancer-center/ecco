@@ -56,6 +56,7 @@ provide(THEME_KEY, "light");
 /** get colors from css theme vars */
 const colorA = getCssVar("--color-gold");
 const colorB = getCssVar("--color-dark-gray");
+const black = getCssVar("--color-black");
 
 /** echarts options */
 const option = computed(() => {
@@ -104,7 +105,7 @@ const option = computed(() => {
     interval: 0,
     width: 80,
     overflow: "break",
-    color: "black",
+    color: black,
     fontSize: 16,
   };
 
@@ -113,7 +114,7 @@ const option = computed(() => {
     : { type: "value" };
   options.yAxis.axisLabel = {
     interval: order.length ? 0 : undefined,
-    color: "black",
+    color: black,
     fontSize: 16,
     formatter: (value: NonNullable<Value>) => formatValue(value, unit, true),
   };

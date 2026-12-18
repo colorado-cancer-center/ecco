@@ -45,14 +45,26 @@ import {
 } from "vue";
 import { type Unit } from "@/api";
 import hatch from "@/assets/hatch.svg?no-inline";
+import AppButton from "@/components/AppButton.vue";
+import AppInput from "@/components/AppInput.vue";
 import AppTooltip from "@/components/AppTooltip.vue";
 import { backgroundOptions } from "@/components/background";
 import { getGradient, gradientOptions } from "@/components/gradient";
 import { getCssVar } from "@/util/dom";
 import { formatValue, normalizedApply } from "@/util/math";
 import { sleep, waitFor } from "@/util/misc";
+import { hexAlpha } from "@/util/string";
+import { Search } from "@lucide/vue";
 import { useElementSize } from "@vueuse/core";
-import { extent, pairs, range, scaleQuantile, ticks, tickStep } from "d3";
+import {
+  extent,
+  pairs,
+  range,
+  scaleLinear,
+  scaleQuantile,
+  ticks,
+  tickStep,
+} from "d3";
 import { debounce, isEmpty, upperFirst } from "lodash";
 import { Feature, Map, Overlay, View } from "ol";
 import { pointerMove } from "ol/events/condition";
@@ -65,6 +77,7 @@ import VectorLayer from "ol/layer/Vector";
 import { XYZ } from "ol/source";
 import VectorSource from "ol/source/Vector";
 import { Fill, Icon, Stroke, Style, Text } from "ol/style";
+import CircleStyle from "ol/style/Circle";
 import { getMarkers } from "./markers";
 
 const frameElement = useTemplateRef("frameElement");
@@ -78,8 +91,13 @@ const bottomRightLegendElement = useTemplateRef("bottomRightLegendElement");
 const bottomLeftLegendElement = useTemplateRef("bottomLeftLegendElement");
 
 const gold = getCssVar("--color-gold");
+const black = getCssVar("--color-black");
+const white = getCssVar("--color-white");
 
 type Props = {
+  lat?: number;
+  long?: number;
+  zoom?: number;
   /** features */
   geography?: FeatureCollection<Geometry, GeographyProps>;
   locations?: FeatureCollection<Geometry, LocationProps>[];
@@ -109,6 +127,9 @@ type Props = {
 };
 
 const {
+  lat: _lat,
+  long: _long,
+  zoom: _zoom,
   geography = { type: "FeatureCollection", features: [] },
   locations = [],
   min,
@@ -125,17 +146,33 @@ const {
   niceSteps = false,
   scalePower = 1,
   scaleValues = [],
-  highlight = "",
+  highlight,
 } = defineProps<Props>();
 
-const lat = defineModel<number>("lat", { default: 0 });
-const long = defineModel<number>("long", { default: 0 });
-const zoom = defineModel<number>("zoom", { default: 0 });
+type Emits = {
+  (event: "update:lat", value: number): void;
+  (event: "update:long", value: number): void;
+  (event: "update:zoom", value: number): void;
+};
+
+const emit = defineEmits<Emits>();
+
+/** local zoom state */
+const lat = ref(0);
+const long = ref(0);
+const zoom = ref(1);
+
+/** sync external and local zoom stats */
+watchEffect(() => _lat !== undefined && (lat.value = _lat));
+watchEffect(() => _long !== undefined && (long.value = _long));
+watchEffect(() => _zoom !== undefined && (zoom.value = _zoom));
+watchEffect(() => emit("update:lat", lat.value));
+watchEffect(() => emit("update:long", long.value));
+watchEffect(() => emit("update:zoom", zoom.value));
 
 type Slots = {
   "top-left-upper"?: () => unknown;
   "top-left-lower"?: () => unknown;
-  "top-right"?: () => unknown;
   "bottom-right"?: () => unknown;
   "bottom-left"?: () => unknown;
   "geography-popup"?: ({ geography }: { geography: GeographyProps }) => unknown;
@@ -328,8 +365,15 @@ view.on("change:resolution", () => {
 });
 
 /** on immediate view zoom */
-const immediateZoom = ref(view.getZoom());
-view.on("change:resolution", () => (immediateZoom.value = view.getZoom()));
+const immediateZoom = ref(view.getZoom() || 1);
+view.on("change:resolution", () => (immediateZoom.value = view.getZoom() || 1));
+
+/** tailor font size to zoom */
+const fontSizeScale = scaleLinear()
+  .domain([3, 5, 7, 10])
+  .range([0, 3, 12, 20])
+  .clamp(true);
+const fontSize = computed(() => fontSizeScale(immediateZoom.value));
 
 /** background source object */
 const backgroundSource = new XYZ({
@@ -341,6 +385,17 @@ const backgroundLayer = new TileLayer({ source: backgroundSource });
 
 /** attribution html */
 const attribution = ref("");
+
+/** map search */
+const search = ref("");
+const searching = ref(false);
+/** case insensitive feature prop search */
+const match = (feature: FeatureLike, search = "") =>
+  search &&
+  Object.values(feature.getProperties())
+    .filter((prop) => typeof prop === "string")
+    .join(" ")
+    .match(new RegExp(search, "i"));
 
 /** update background layer url template */
 watchEffect(() => {
@@ -386,24 +441,35 @@ watchEffect((onCleanup) => {
   /** get reactive values in root of watch so they can be auto-tracked */
   const getColor = scale.value.getColor;
   const _highlight = highlight;
+  const _searching = searching.value;
 
   /** generate styles per feature */
   const style =
-    (hover = false) =>
+    (hover = false, search = "") =>
     (feature: FeatureLike) => {
-      const color =
-        feature.getId() === _highlight ? gold : getColor(feature.get("value"));
+      const matched = _searching && match(feature, search);
+
+      /** fill color */
+      let color = getColor(feature.get("value"));
+      if (_highlight) color = feature.getId() === _highlight ? gold : color;
+
       return new Style({
-        stroke: new Stroke({ color: "black", width: hover ? 4 : 1 }),
-        fill: new Fill({
-          color: color === noDataEntry.color ? { color, src: hatch } : color,
+        stroke: new Stroke({
+          color: black,
+          width: matched ? 8 : hover ? 4 : 1,
         }),
-        zIndex: hover ? 1 : 0,
+        fill: new Fill({
+          color:
+            color === noDataEntry.color && _highlight === undefined
+              ? { color, src: hatch }
+              : color,
+        }),
+        zIndex: hover || matched ? 1 : 0,
       });
     };
 
   /** base styles */
-  geographyLayer.setStyle(style());
+  geographyLayer.setStyle(style(false, search.value));
 
   /** hover styles */
   const hover = new Select({
@@ -458,10 +524,7 @@ const locationFeatures = computed(() =>
 
       /** define icon object here instead of on more frequent style update */
       feature.set("icon", new Icon({ src, width, height }));
-      feature.set(
-        "iconHover",
-        new Icon({ src, width, height, color: "black" }),
-      );
+      feature.set("iconHover", new Icon({ src, width, height, color: black }));
     }
 
     return features;
@@ -482,9 +545,12 @@ watchEffect(() => {
 
 /** update location styles */
 watchEffect((onCleanup) => {
+  /** get reactive values in root of watch so they can be auto-tracked */
+  const _searching = searching.value;
+
   /** generate styles per feature */
   const style =
-    (hover = false) =>
+    (hover = false, search = "") =>
     (feature: FeatureLike) => {
       const { color, icon, iconHover, label, dash, displacement } =
         feature.getProperties();
@@ -492,8 +558,8 @@ watchEffect((onCleanup) => {
       const text = new Text({
         text: label === undefined || label === null ? undefined : String(label),
         font: "12px Roboto",
-        fill: new Fill({ color: "white" }),
-        stroke: new Stroke({ color: "black", width: 2 }),
+        fill: new Fill({ color: white }),
+        stroke: new Stroke({ color: black, width: 2 }),
         offsetY: 1,
       });
 
@@ -505,17 +571,41 @@ watchEffect((onCleanup) => {
         text.setOffsetY(-displacement[1] + 1);
       }
 
-      return new Style({
-        text,
-        fill: new Fill({ color: hover ? color + "80" : color + "20" }),
-        stroke: new Stroke({ color, width: hover ? 6 : 2, lineDash: dash }),
-        image: hover ? iconHover : icon,
-        zIndex: hover ? 2 : 1,
-      });
+      const matched = _searching && match(feature, search);
+
+      /** point feature */
+      if (feature.getGeometry() instanceof Point) {
+        const outline = new Style({
+          image: new CircleStyle({
+            radius: 16,
+            stroke: new Stroke({ color: black, width: 8 }),
+            displacement: displacement ?? [0, 0],
+          }),
+          zIndex: hover ? 2 : 1,
+        });
+        const marker = new Style({
+          image: hover ? iconHover : icon,
+          zIndex: hover ? 1 : 0,
+        });
+        return matched ? [outline, marker] : [marker];
+      } else
+        /** area feature */
+        return new Style({
+          text,
+          fill: new Fill({
+            color: hover ? hexAlpha(color, 0.5) : hexAlpha(color, 0.125),
+          }),
+          stroke: new Stroke({
+            color,
+            width: matched ? 8 : hover ? 4 : 2,
+            lineDash: dash,
+          }),
+          zIndex: hover ? 2 : 1,
+        });
     };
 
   /** base styles */
-  locationsLayer.setStyle(style());
+  locationsLayer.setStyle(style(false, search.value));
 
   /** hover styles */
   const hover = new Select({
@@ -767,7 +857,7 @@ const fit = async () => {
 
   if (highlight)
     /** zoom out a bit to give context of surroundings */
-    view.adjustZoom(-1);
+    view.adjustZoom(-0.5);
 };
 
 onMounted(async () => {
@@ -779,6 +869,9 @@ onMounted(async () => {
     /** fit view to content */
     fit();
 });
+
+/** when highlighted feature changes, re-fit */
+watch(() => highlight, fit);
 
 /** get geojson data */
 const getGeo = (): FeatureCollection => ({
@@ -808,18 +901,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    ref="frameElement"
-    class="relative transition-all"
-    :style="{
-      '--zoom': immediateZoom,
-      '--label-opacity': geographyOpacity,
-    }"
-  >
+  <div ref="frameElement" class="relative transition-all">
     <div ref="mapElement" class="size-full" />
 
     <!-- legends -->
-    <template v-if="showLegends">
+    <template v-if="showLegends && mapWidth > 400">
       <!-- top left legend -->
       <div
         v-if="$slots['top-left-upper'] || $slots['top-left-lower']"
@@ -863,11 +949,22 @@ onUnmounted(() => {
 
       <!-- top right legend -->
       <div
-        v-if="$slots['top-right']"
         ref="topRightLegendElement"
-        class="absolute top-4 right-4 z-90 flex max-h-full max-w-60 flex-col gap-2 overflow-hidden rounded-md border border-gray bg-white p-4"
+        class="absolute top-4 right-4 z-90 flex max-h-full max-w-60 flex-col gap-2 overflow-hidden"
       >
-        <slot name="top-right" />
+        <AppInput
+          v-if="searching"
+          v-model="search"
+          :icon="Search"
+          placeholder="Search on map"
+          data-save-hide
+          @clear="searching = false"
+          @vue:mounted="(node) => node.el?.querySelector('input')?.focus()"
+          @blur="if (search === '') searching = false;"
+        />
+        <AppButton v-else @click="searching = true">
+          <Search />
+        </AppButton>
       </div>
 
       <!-- bottom right legend -->
@@ -900,6 +997,12 @@ onUnmounted(() => {
       >
         <slot name="bottom-left" />
       </div>
+
+      <!-- attribution -->
+      <div
+        class="absolute bottom-0 left-0 bg-white/75 p-0.5 text-xs text-balance"
+        v-html="attribution"
+      />
     </template>
 
     <!-- geography labels -->
@@ -907,8 +1010,11 @@ onUnmounted(() => {
       v-for="(feature, index) of geographyFeaturesWLabels"
       :key="index"
       ref="geographyLabelElements"
-      class="flex flex-col items-center gap-1 rounded-md text-center text-[calc(var(--zoom)*2px)] text-white select-none text-stroke-1.5 text-stroke-black [:has(>&)]:pointer-events-none"
-      :style="{ opacity: geographyOpacity }"
+      class="flex flex-col items-center gap-1 rounded-md text-center text-white select-none text-stroke-1.5 text-stroke-black [:has(>&)]:pointer-events-none"
+      :style="{
+        opacity: geographyOpacity,
+        fontSize: fontSize + 'px',
+      }"
     >
       {{ feature.get("label") }}
     </div>
@@ -938,11 +1044,6 @@ onUnmounted(() => {
         :location="selectedLocation.getProperties() as LocationProps"
       />
     </div>
-
-    <div
-      class="absolute bottom-0 left-0 bg-white/75 p-0.5 text-xs text-balance"
-      v-html="attribution"
-    />
   </div>
 </template>
 

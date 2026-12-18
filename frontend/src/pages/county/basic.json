@@ -1,7 +1,6 @@
 [
   {
     "title": "Demographic Measures",
-    "showStateLevel": false,
     "statistics": [
       "sociodemographics;Hispanic",
       "sociodemographics;Over 64",
@@ -10,7 +9,6 @@
   },
   {
     "title": "Cancer Incidence Rates (per 100k)",
-    "showStateLevel": true,
     "statistics": [
       "scpincidence;All Cancer Sites",
       "scpincidence;Breast (Female)",
@@ -21,7 +19,6 @@
   },
   {
     "title": "Cancer Mortality Rates (per 100k)",
-    "showStateLevel": true,
     "statistics": [
       "scpdeaths;All Cancer Sites",
       "scpdeaths;Breast (Female)",
@@ -32,7 +29,6 @@
   },
   {
     "title": "Presence of Risk Factors",
-    "showStateLevel": true,
     "statistics": [
       "rfandscreening;Binge_Drinking",
       "rfandscreening;Currently_Smoke",
@@ -42,7 +38,6 @@
   },
   {
     "title": "Adults Up-to-Date with Screening",
-    "showStateLevel": true,
     "statistics": [
       "rfandscreening;Met_Breast_Screen",
       "rfandscreening;Met_Cervical_Screen",
@@ -51,7 +46,6 @@
   },
   {
     "title": "Cancer Incidence Trends",
-    "showStateLevel": false,
     "statistics": [
       "scpincidencetrend;All Cancer Sites",
       "scpincidencetrend;Breast (Female)",
